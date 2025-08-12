@@ -1,0 +1,1091 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>개쪽팔리는자캐러브라인잇기</title>
+  <style>
+    body {
+      font-family: sans-serif;
+      text-align: center;
+      margin: 0;
+      padding: 10px;
+      user-select: none;
+      background-color: #f5f5f5;
+    }
+    .game-container {
+      max-width: 400px;
+      margin: 1rem auto;
+      padding: 1rem;
+      position: relative;
+      background: white;
+      border-radius: 10px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+    .difficulty-selector {
+      margin-bottom: 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .difficulty-selector select, .difficulty-selector button {
+      padding: 10px;
+      font-size: 16px;
+      border-radius: 5px;
+      border: 1px solid #ddd;
+    }
+    .difficulty-selector button {
+      background: #007bff;
+      color: white;
+      cursor: pointer;
+    }
+
+    .category-selector {
+      margin-bottom: 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 15px;
+      background: #f8f9fa;
+      border-radius: 5px;
+      border: 1px solid #dee2e6;
+    }
+    .category-selector select, .category-selector button {
+      padding: 10px;
+      font-size: 16px;
+      border-radius: 5px;
+      border: 1px solid #ddd;
+    }
+    .category-selector button {
+      background: #6f42c1;
+      color: white;
+      cursor: pointer;
+    }
+    .category-title {
+      font-weight: bold;
+      margin-bottom: 5px;
+      color: #495057;
+    }
+    #characterArea {
+      position: relative;
+      margin-top: 1rem;
+      padding: 20px 10px;
+      min-height: 400px;
+    }
+
+    .character-row {
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      margin-bottom: 30px;
+      width: 100%;
+      gap: 120px;
+    }
+
+    .character {
+      position: relative;
+      cursor: pointer;
+      width: 100px;
+      text-align: center;
+      user-select: none;
+      flex-shrink: 0;
+    }
+
+    .character img {
+      width: 70px;
+      height: 70px;
+      border-radius: 50%;
+      object-fit: cover;
+      display: block;
+      margin: 0 auto 6px;
+      border: 3px solid transparent;
+      transition: border-color 0.2s ease;
+    }
+    .character .dot {
+      width: 16px;
+      height: 16px;
+      background-color: #ff4444;
+      border-radius: 50%;
+      position: absolute;
+      top: 28px;
+      cursor: pointer;
+      border: 2px solid white;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+      z-index: 10;
+    }
+    .character.left .dot {
+      right: -8px;
+    }
+    .character.right .dot {
+      left: -8px;
+    }
+    .character.selected img {
+      border-color: #007bff;
+    }
+    .character.connected {
+      opacity: 0.6;
+    }
+    .character.connected .dot {
+      background-color: #28a745;
+    }
+    .character-name {
+      font-size: 14px;
+      font-weight: bold;
+      margin-bottom: 4px;
+    }
+    .hint {
+      font-size: 11px;
+      color: #666;
+      min-height: 1.2em;
+      line-height: 1.2;
+    }
+    canvas#connectionCanvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      pointer-events: none;
+      z-index: 1;
+    }
+    .hint-box {
+      margin-top: 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .hint-box select, .hint-box button {
+      padding: 10px;
+      font-size: 16px;
+      border-radius: 5px;
+      border: 1px solid #ddd;
+    }
+    .hint-box button {
+      background: #28a745;
+      color: white;
+      cursor: pointer;
+    }
+    .score-board {
+      margin-top: 1rem;
+      padding: 10px;
+      background: #e9ecef;
+      border-radius: 5px;
+    }
+    .submit-button {
+      margin-top: 1rem;
+      padding: 15px 30px;
+      font-size: 18px;
+      background: #dc3545;
+      color: white;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+      width: 100%;
+    }
+    .submit-button:disabled {
+      background: #6c757d;
+      cursor: not-allowed;
+    }
+    .download-button {
+      margin-top: 10px;
+      padding: 10px 20px;
+      font-size: 16px;
+      background: #007bff;
+      color: white;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+      display: none;
+    }
+.custom-quiz-selector {
+  margin-bottom: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 15px;
+  background: #fff3cd;
+  border-radius: 5px;
+  border: 1px solid #ffeaa7;
+}
+.custom-quiz-selector button {
+  padding: 10px;
+  font-size: 16px;
+  border-radius: 5px;
+  border: 1px solid #ddd;
+  background: #fd7e14;
+  color: white;
+  cursor: pointer;
+}
+.custom-title {
+  font-weight: bold;
+  margin-bottom: 5px;
+  color: #856404;
+}
+    .version-info {
+        margin-top: 20px;
+        color: #999;
+        font-size: 12px;
+    }
+  </style>
+</head>
+<body>
+  <div class="game-container">
+    <h1>개쪽팔리는자캐러브라인잇기</h1>
+
+    <div class="difficulty-selector">
+      <select id="difficulty">
+        <option value="6">쉬움 (6명)</option>
+        <option value="10">보통 (10명)</option>
+        <option value="12">어려움 (12명)</option>
+      </select>
+      <button onclick="initGame()">새 퀴즈 시작</button>
+    </div>
+
+    <div class="category-selector">
+
+<div class="custom-quiz-selector">
+  <div class="custom-title">🎨 나만의 퀴즈</div>
+  <button onclick="showCustomQuizInfo()">커스텀 퀴즈 만들기</button>
+</div>
+
+      <div class="category-title">세계관 그룹 선택</div>
+      <select id="worldviewSelect">
+        <option value="all">전체</option>
+        <option value="세계관1">세계관1</option>
+        <option value="세계관2">세계관2</option>
+        <option value="나머지">나머지</option>
+      </select>
+      <button onclick="startWorldviewGame()">세계관 퀴즈 시작</button>
+    </div>
+
+    <div class="hint-box">
+      <div id="hintCount">남은 힌트 횟수: 3회</div>
+      <select id="hintType">
+        <option value="role">역할 힌트</option>
+        <option value="job">직업 힌트</option>
+        <option value="age">거져주는 나이 힌트</option>
+        <option value="gender">성별 힌트</option>
+        <option value="species">종족 힌트</option>
+        <option value="mbti">MBTI 힌트</option>
+      </select>
+      <button id="hintButton" onclick="showHint()">힌트 보기</button>
+    </div>
+
+    <div class="score-board">
+      <div id="scoreDisplay">연결된 커플: 0/0</div>
+      <div id="resultText" style="font-weight: bold; margin-top: 10px;"></div>
+    </div>
+
+    <div id="characterArea"></div>
+    <canvas id="connectionCanvas"></canvas>
+
+    <button class="submit-button" id="submitButton" onclick="checkAllAnswers()" disabled>
+      채점하기
+    </button>
+    <button class="download-button" id="downloadButton" onclick="downloadResult()">
+      결과 다운로드
+    </button>
+    
+    <div class="version-info">Version 1.1.2</div>
+  </div>
+
+  <script>
+    const allCharacters = [
+        { name: "아노", image: "https://i.imgur.com/2gRhGrP.jpeg", hint: { role: "주연", gender: "남성", age: "25", job: "헌터", species: "인간", mbti: "ENTP" }, partner: "섀도", worldview: "나머지" },
+        { name: "섀도", image: "https://i.imgur.com/XqiCSjG.jpeg", hint: { role: "주인공", gender: "여성", age: "20", job: "헌터", species: "인간", mbti: "ISTP" }, partner: "아노", worldview: "나머지" },
+        { name: "쥬시펠라 케이리", image: "https://i.imgur.com/CxV3gi9.jpeg", hint: { role: "조연", gender: "남성", age: "256", job: "인형사", species: "불로족", mbti: "INFJ" }, partner: "멜트 레인", worldview: "세계관1" },
+        { name: "멜트 레인", image: "https://i.imgur.com/2cDjchZ.jpeg", hint: { role: "엑스트라", gender: "여성", age: "242", job: "주부", species: "불로족", mbti: "ESTP" }, partner: "쥬시펠라 케이리", worldview: "세계관1" },
+        { name: "진네", image: "https://i.imgur.com/DtADk9l.jpeg", hint: { role: "조연", gender: "여성", age: "67", job: "사령관", species: "반신선", mbti: "INFP" }, partner: "미츠키", worldview: "나머지" },
+        { name: "미츠키", image: "https://i.imgur.com/CMmrNUt.jpeg", hint: { role: "조연", gender: "남성", age: "68", job: "찻집 주인", species: "유혈목이", mbti: "ESFJ" }, partner: "진네", worldview: "나머지" },
+        { name: "르베", image: "https://i.imgur.com/hyPESaW.jpeg", hint: { role: "주인공", gender: "남성", age: "129", job: "무직", species: "불로족", mbti: "ENTP" }, partner: "시노", worldview: "세계관1" },
+        { name: "시노", image: "https://i.imgur.com/pCxFRys.jpeg", hint: { role: "주인공", gender: "남성", age: "132", job: "약초꾼", species: "하프신수", mbti: "ISTJ" }, partner: "르베", worldview: "세계관1" },
+        { name: "리카", image: "https://i.imgur.com/QEKIJhz.jpeg", hint: { role: "조연", gender: "여성", age: "28", job: "L사 관리직", species: "인간", mbti: "ISTJ" }, partner: "리츠", worldview: "나머지" },
+        { name: "리츠", image: "https://i.imgur.com/CYIGD9K.jpeg", hint: { role: "조연", gender: "여성", age: "27", job: "L사 관리직", species: "인간", mbti: "INTP" }, partner: "리카", worldview: "나머지" },
+        { name: "클리네어", image: "https://i.imgur.com/3yZI8XP.jpeg", hint: { role: "조연", gender: "여성", age: "???", job: "마법사", species: "무언가", mbti: "ISFP" }, partner: "릴리스", worldview: "나머지" },
+        { name: "릴리스", image: "https://i.imgur.com/ghMKAX1.jpeg", hint: { role: "조연", gender: "남성", age: "28", job: "버서커", species: "인간", mbti: "ISTP" }, partner: "클리네어", worldview: "나머지" },
+        { name: "아메시스트", image: "https://i.imgur.com/qiqdlI1.jpeg", hint: { role: "주연", gender: "남성", age: "45", job: "전직마피아", species: "인간", mbti: "ISTP" }, partner: "아벨트 파이", worldview: "세계관1" },
+        { name: "아벨트 파이", image: "https://i.imgur.com/LIADdBv.jpeg", hint: { role: "주인공", gender: "여성", age: "15", job: "중학생", species: "불로족", mbti: "ISTJ" }, partner: "아메시스트", worldview: "세계관1" },
+        { name: "녹담", image: "https://i.imgur.com/rixlUU2.jpeg", hint: { role: "주연", gender: "남성", age: "28", job: "수상", species: "크래쉬칸", mbti: "ISTP" }, partner: "이매", worldview: "세계관1" },
+        { name: "이매", image: "https://i.imgur.com/YDYZCud.jpeg", hint: { role: "조연", gender: "여성", age: "25", job: "용병", species: "이매망량", mbti: "ISFJ" }, partner: "녹담", worldview: "세계관1" },
+        { name: "히코시마 토우코", image: "https://i.imgur.com/v577XD1.jpeg", hint: { role: "주인공", gender: "여성", age: "18", job: "고등학생", species: "디클로니우스", mbti: "ISFJ" }, partner: "타치바나 후유미", worldview: "나머지" },
+        { name: "타치바나 후유미", image: "https://i.imgur.com/Prv0pVZ.jpeg", hint: { role: "주인공", gender: "남성", age: "21", job: "고등학생", species: "인간", mbti: "INTP" }, partner: "히코시마 토우코", worldview: "나머지" },
+        { name: "향 단", image: "https://i.imgur.com/wWSMhO6.jpeg", hint: { role: "엑스트라", gender: "남성", age: "24", job: "공무원", species: "인간", mbti: "ENFP" }, partner: "히메루", worldview: "나머지" },
+        { name: "히메루", image: "https://i.imgur.com/LKaEghM.jpeg", hint: { role: "조연", gender: "여성", age: "26", job: "마피아", species: "인간", mbti: "ENTP" }, partner: "향 단", worldview: "나머지" },
+        { name: "강 윤슬", image: "https://i.imgur.com/GCGGKur.jpeg", hint: { role: "주인공", gender: "여성", age: "22", job: "대학생", species: "인간", mbti: "INFJ" }, partner: "강 윤아", worldview: "세계관2" },
+        { name: "강 윤아", image: "https://i.imgur.com/2DPirKr.jpeg", hint: { role: "주연", gender: "여성", age: "25", job: "약사", species: "인간", mbti: "ISTJ" }, partner: "강 윤슬", worldview: "세계관2" },
+        { name: "앨리스", image: "https://i.imgur.com/OQU4mr7.jpeg", hint: { role: "주인공", gender: "여성", age: "24", job: "회사원", species: "인간", mbti: "ISTJ" }, partner: "에이", worldview: "나머지" },
+        { name: "에이", image: "https://i.imgur.com/UGTJCBJ.jpeg", hint: { role: "주연", gender: "남성", age: "26", job: "잡상인", species: "인간", mbti: "ISTJ" }, partner: "앨리스", worldview: "나머지" },
+        { name: "슐카", image: "https://i.imgur.com/o8xxMg8.jpeg", hint: { role: "조연", gender: "남성", age: "???", job: "무직", species: "불로족", mbti: "INTP" }, partner: "테리", worldview: "세계관1" },
+        { name: "테리", image: "https://i.imgur.com/Xgghs1J.jpeg", hint: { role: "엑스트라", gender: "여성", age: "???", job: "학생", species: "불로족", mbti: "ESFP" }, partner: "슐카", worldview: "세계관1" },
+        { name: "동백", image: "https://i.imgur.com/teQChwi.jpeg", hint: { role: "주연", gender: "남성", age: "18", job: "고등학생", species: "인간", mbti: "INFJ" }, partner: "주 나리", worldview: "나머지" },
+        { name: "주 나리", image: "https://i.imgur.com/qd41m03.jpeg", hint: { role: "주인공", gender: "여성", age: "18", job: "고등학생", species: "인간", mbti: "ISFP" }, partner: "동백", worldview: "나머지" },
+        { name: "매지컬 듀얼리티", image: "https://i.imgur.com/qTPXASM.jpeg", hint: { role: "조연", gender: "여성", age: "55", job: "마법소녀", species: "매지컬", mbti: "ISTJ" }, partner: "매지컬 프리티", worldview: "나머지" },
+        { name: "매지컬 프리티", image: "https://i.imgur.com/wfAjNfc.jpeg", hint: { role: "조연", gender: "여성", age: "50", job: "마법소녀", species: "매지컬", mbti: "ENFJ" }, partner: "매지컬 듀얼리티", worldview: "나머지" },
+        { name: "매지컬 엠버", image: "https://i.imgur.com/QOkBZPJ.jpeg", hint: { role: "조연", gender: "여성", age: "33", job: "마법소녀", species: "매지컬", mbti: "ISTP" }, partner: "조커", worldview: "나머지" },
+        { name: "눈물의 조커", image: "https://i.imgur.com/nkuZcCK.jpeg", hint: { role: "조연", gender: "남성", age: "37", job: "악당배우", species: "매지컬", mbti: "ENTP" }, partner: "매지컬 엠버", worldview: "나머지" },
+        { name: "미스트", image: "https://i.imgur.com/pupjAXk.jpeg", hint: { role: "주연", gender: "남성", age: "18", job: "고등학생", species: "인간", mbti: "INTJ" }, partner: "프론티어", worldview: "세계관1" },
+        { name: "프론티어", image: "https://i.imgur.com/LtVM1PO.jpeg", hint: { role: "주인공", gender: "여성", age: "18", job: "고등학생", species: "인간", mbti: "ISTJ" }, partner: "미스트", worldview: "세계관1" },
+        { name: "옐로퍼치", image: "https://i.imgur.com/TfAKgfH.jpeg", hint: { role: "주연", gender: "남성", age: "25", job: "보좌관", species: "인간", mbti: "ISFJ" }, partner: "퀸 이브", worldview: "세계관1" },
+        { name: "퀸 이브", image: "https://i.imgur.com/lvUyMer.jpeg", hint: { role: "주인공", gender: "여성", age: "22", job: "왕", species: "다크티니 슬라임", mbti: "INFP" }, partner: "옐로퍼치", worldview: "세계관1" },
+    {
+        "name": "가온",
+        "image": "https://i.imgur.com/QdrfY6Y.jpeg",
+        "hint": {
+            "role": "조연",
+            "gender": "남성",
+            "age": "???살",
+            "job": "무직",
+            "species": "신선",
+            "mbti": "ESFP"
+        },
+        "partner": "미로",
+        "worldview": "나머지"
+    },
+    {
+        "name": "미로",
+        "image": "https://i.imgur.com/eD1GIW0.jpeg",
+        "hint": {
+            "role": "조연",
+            "gender": "여성",
+            "age": "???살",
+            "job": "무직",
+            "species": "여우",
+            "mbti": "INFJ"
+        },
+        "partner": "가온",
+        "worldview": "나머지"
+    },
+    {
+        "name": "역의모습",
+        "image": "https://i.imgur.com/2XcWnEK.jpeg",
+        "hint": {
+            "role": "엑스트라",
+            "gender": "무성",
+            "age": "???살",
+            "job": "???",
+            "species": "???",
+            "mbti": "???"
+        },
+        "partner": "성의모습",
+        "worldview": "세계관1"
+    },
+    {
+        "name": "성의모습",
+        "image": "https://i.imgur.com/74Jmv3j.jpeg",
+        "hint": {
+            "role": "엑스트라",
+            "gender": "무성",
+            "age": "???살",
+            "job": "???",
+            "species": "???",
+            "mbti": "???"
+        },
+        "partner": "역의모습",
+        "worldview": "세계관1"
+    },
+    {
+        "name": "히코시마아키라",
+        "image": "https://i.imgur.com/D17Tl2w.jpeg",
+        "hint": {
+            "role": "엑스트라",
+            "gender": "남성",
+            "age": "27살",
+            "job": "대학원생",
+            "species": "인간",
+            "mbti": "ENTP"
+        },
+        "partner": "아라라기마구로",
+        "worldview": "나머지"
+    },
+    {
+        "name": "아라라기마구로",
+        "image": "https://i.imgur.com/HAWvLoN.jpeg",
+        "hint": {
+            "role": "조연",
+            "gender": "여성",
+            "age": "27살",
+            "job": "대학원생",
+            "species": "인간",
+            "mbti": "INTP"
+        },
+        "partner": "히코시마아키라",
+        "worldview": "나머지"
+    },
+    {
+        "name": "슈프림",
+        "image": "https://i.imgur.com/NwvX4ja.jpeg",
+        "hint": {
+            "role": "주연",
+            "gender": "남성",
+            "age": "20살",
+            "job": "트레이너",
+            "species": "인간",
+            "mbti": "INFJ"
+        },
+        "partner": "무",
+        "worldview": "나머지"
+    },
+    {
+        "name": "무",
+        "image": "https://i.imgur.com/le7wxbC.jpeg",
+        "hint": {
+            "role": "주연",
+            "gender": "여성",
+            "age": "???살",
+            "job": "ㅁㄹ",
+            "species": "브리무음",
+            "mbti": "????"
+        },
+        "partner": "슈프림",
+        "worldview": "나머지"
+    },
+    {
+        "name": "펜텔리온",
+        "image": "https://i.imgur.com/bXzabBo.jpeg",
+        "hint": {
+            "role": "조연",
+            "gender": "남성",
+            "age": "???살",
+            "job": "간부",
+            "species": "펜텔린",
+            "mbti": "INTP"
+        },
+        "partner": "리우스",
+        "worldview": "세계관1"
+    },
+    {
+        "name": "리우스",
+        "image": "https://i.imgur.com/MLLtkcR.jpeg",
+        "hint": {
+            "role": "엑스트라",
+            "gender": "여성",
+            "age": "???살",
+            "job": "무직",
+            "species": "펜텔린",
+            "mbti": "ISFP"
+        },
+        "partner": "펜텔리온",
+        "worldview": "세계관1"
+    },
+    {
+        "name": "이단",
+        "image": "https://i.imgur.com/Om9dQvy.jpeg",
+        "hint": {
+            "role": "주연",
+            "gender": "남성",
+            "age": "20살",
+            "job": "교단원",
+            "species": "인간",
+            "mbti": "ENTP"
+        },
+        "partner": "신도",
+        "worldview": "나머지"
+    },
+    {
+        "name": "신도",
+        "image": "https://i.imgur.com/FnBl6Ql.jpeg",
+        "hint": {
+            "role": "엑스트라",
+            "gender": "여성",
+            "age": "22살",
+            "job": "교단원",
+            "species": "인간",
+            "mbti": "INFJ"
+        },
+        "partner": "이단",
+        "worldview": "나머지"
+    },
+    {
+        "name": "멜리시아",
+        "image": "https://i.imgur.com/VvlBLvJ.jpeg",
+        "hint": {
+            "role": "주연",
+            "gender": "남성",
+            "age": "25살",
+            "job": "사서",
+            "species": "인간",
+            "mbti": "INTJ"
+        },
+        "partner": "코코아",
+        "worldview": "나머지"
+    },
+    {
+        "name": "코코아",
+        "image": "https://i.imgur.com/NMr2l3X.jpeg",
+        "hint": {
+            "role": "주연",
+            "gender": "여성",
+            "age": "17살",
+            "job": "고등학생",
+            "species": "인간",
+            "mbti": "INFJ"
+        },
+        "partner": "멜리시아",
+        "worldview": "나머지"
+    }
+    ];
+
+    const worldviewNames = {
+      "all": "전체",
+      "세계관1": "세계관1",
+      "세계관2": "세계관2",
+      "나머지": "나머지"
+    };
+
+    const easterEggMessages = {
+      "friends": {
+        "이진-채린": "그들은 친구였지만, 곧 서로의 대한 마음이 특별하다는 것을 깨달았습니다... (구라)",
+        "태오-건우": "최고의 파트너는 평생 친구! 멋진 우정입니다."
+      },
+      "sameGender": "네? 세로줄이요? 그들은 평생 만날 일이 없습니다."
+    };
+
+    let selectedCharacters = [];
+    let correctPairs = [];
+    let userConnections = [];
+    let characterMap = {};
+    let canvas, ctx;
+    let firstSelected = null;
+    let gameEnded = false;
+    let hintCount = 3;
+
+    function initGame(){
+      const worldview = "all";
+      startWorldviewGame(worldview);
+    }
+
+    function startWorldviewGame(selectedWorldview = document.getElementById("worldviewSelect").value){
+      gameEnded = false;
+      userConnections = [];
+      firstSelected = null;
+      hintCount = 3;
+      document.getElementById("hintCount").textContent = `남은 힌트 횟수: ${hintCount}회`;
+      document.getElementById("hintButton").disabled = false;
+      document.getElementById("resultText").textContent = "";
+      document.getElementById("submitButton").disabled = true;
+      document.getElementById("downloadButton").style.display = "none";
+      document.getElementById("submitButton").textContent = "채점하기";
+
+      const difficulty = parseInt(document.getElementById("difficulty").value);
+
+      let availableCharacters;
+      if(selectedWorldview === "all") {
+        availableCharacters = [...allCharacters];
+      } else {
+        availableCharacters = allCharacters.filter(char => char.worldview === selectedWorldview);
+      }
+
+      const coupleCount = Math.floor(difficulty / 2);
+      const shuffledCouples = [];
+
+      const charUsed = new Set();
+
+      for(let i = 0; i < availableCharacters.length; i++) {
+        const char1 = availableCharacters[i];
+        if(charUsed.has(char1.name)) continue;
+
+        const char2 = availableCharacters.find(c => c.partner === char1.name);
+        if(char2 && !charUsed.has(char2.name)) {
+          shuffledCouples.push([char1, char2]);
+          charUsed.add(char1.name);
+          charUsed.add(char2.name);
+        }
+      }
+
+      shuffledCouples.sort(() => Math.random() - 0.5);
+
+      selectedCharacters = [];
+      correctPairs = [];
+
+      const maxCouples = Math.min(coupleCount, shuffledCouples.length);
+
+      for(let i = 0; i < maxCouples; i++) {
+        const couple = shuffledCouples[i];
+        selectedCharacters.push(couple[0], couple[1]);
+        correctPairs.push([couple[0].name, couple[1].name].sort());
+      }
+
+      updateCategoryDisplay(selectedWorldview);
+
+      characterMap = selectedCharacters.reduce((map, char) => {
+        map[char.name] = char;
+        return map;
+      }, {});
+
+      renderCharacters();
+      clearHints();
+      updateScore();
+      updateSubmitButton();
+    }
+
+    function updateCategoryDisplay(worldview) {
+      const scoreEl = document.getElementById("scoreDisplay");
+      const worldviewName = worldviewNames[worldview] || "전체";
+      scoreEl.textContent = `연결된 커플: 0/${correctPairs.length} - ${worldviewName}`;
+    }
+
+    function shuffleArray(array) {
+      for (let i = array.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [array[i], array[j]] = [array[j], array[i]];
+      }
+    }
+
+    function renderCharacters(){
+      const area = document.getElementById("characterArea");
+      area.innerHTML = "";
+
+      canvas = document.getElementById("connectionCanvas");
+      ctx = canvas.getContext("2d");
+      
+      const leftSideChars = [];
+      const rightSideChars = [];
+      
+      const couples = [];
+      const processedNames = new Set();
+      
+      // selectedCharacters에서 커플 찾아서 couples 배열에 넣기
+      selectedCharacters.forEach(char => {
+          if (!processedNames.has(char.name)) {
+              const partner = selectedCharacters.find(p => p.name === char.partner);
+              if (partner && !processedNames.has(partner.name)) {
+                  couples.push([char, partner]);
+                  processedNames.add(char.name);
+                  processedNames.add(partner.name);
+              }
+          }
+      });
+      
+      shuffleArray(couples);
+      
+      couples.forEach(couple => {
+          const [char1, char2] = couple;
+          
+          if (Math.random() > 0.5) {
+              leftSideChars.push(char1);
+              rightSideChars.push(char2);
+          } else {
+              leftSideChars.push(char2);
+              rightSideChars.push(char1);
+          }
+      });
+
+      shuffleArray(leftSideChars);
+      shuffleArray(rightSideChars);
+      
+      const maxRows = Math.max(leftSideChars.length, rightSideChars.length);
+      
+      for(let i = 0; i < maxRows; i++) {
+        const row = document.createElement('div');
+        row.className = 'character-row';
+        
+        if(i < leftSideChars.length) {
+          const char = leftSideChars[i];
+          const charEl = createCharacterElement(char, 'left');
+          row.appendChild(charEl);
+        } else {
+          const emptyDiv = document.createElement('div');
+          emptyDiv.style.width = '100px';
+          emptyDiv.style.visibility = 'hidden';
+          row.appendChild(emptyDiv);
+        }
+        
+        if(i < rightSideChars.length) {
+          const char = rightSideChars[i];
+          const charEl = createCharacterElement(char, 'right');
+          row.appendChild(charEl);
+        } else {
+          const emptyDiv = document.createElement('div');
+          emptyDiv.style.width = '100px';
+          emptyDiv.style.visibility = 'hidden';
+          row.appendChild(emptyDiv);
+        }
+        
+        area.appendChild(row);
+      }
+
+      setTimeout(() => {
+        updateCanvasSize();
+        redrawAllLines();
+      }, 200);
+    }
+
+    function createCharacterElement(char, side) {
+      const div = document.createElement("div");
+      div.className = `character ${side}`;
+      div.dataset.name = char.name;
+
+      div.innerHTML = `
+        <img src="${char.image}" alt="${char.name}" />
+        <div class="dot"></div>
+        <div class="character-name">${char.name}</div>
+        <div class="hint" id="hint-${char.name}"></div>
+      `;
+
+      const dot = div.querySelector('.dot');
+      dot.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if(!gameEnded) {
+          handleDotClick(div);
+        }
+      });
+
+      const img = div.querySelector('img');
+      img.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if(!gameEnded) {
+          handleDotClick(div);
+        }
+      });
+
+      return div;
+    }
+
+    function handleDotClick(div){
+      const name = div.dataset.name;
+
+      if(!firstSelected){
+        const alreadyConnected = userConnections.some(conn => conn.char1 === name || conn.char2 === name);
+        if (alreadyConnected) {
+          userConnections = userConnections.filter(conn => conn.char1 !== name && conn.char2 !== name);
+          redrawAllLines();
+          updateScore();
+          updateSubmitButton();
+        } else {
+          firstSelected = div;
+          div.classList.add("selected");
+        }
+      }
+      else if(div === firstSelected){
+        div.classList.remove("selected");
+        firstSelected = null;
+      }
+      else{
+        const firstIsConnected = userConnections.some(conn => conn.char1 === firstSelected.dataset.name || conn.char2 === firstSelected.dataset.name);
+        const secondIsConnected = userConnections.some(conn => conn.char1 === name || conn.char2 === name);
+        
+        if(firstIsConnected) {
+          userConnections = userConnections.filter(conn => conn.char1 !== firstSelected.dataset.name && conn.char2 !== firstSelected.dataset.name);
+        }
+        if(secondIsConnected) {
+          userConnections = userConnections.filter(conn => conn.char1 !== name && conn.char2 !== name);
+        }
+
+        const connection = {
+          char1: firstSelected.dataset.name,
+          char2: name,
+          div1: firstSelected,
+          div2: div
+        };
+
+        userConnections.push(connection);
+
+        firstSelected.classList.remove("selected");
+        firstSelected = null;
+
+        updateScore();
+        updateSubmitButton();
+        redrawAllLines();
+      }
+    }
+
+    function updateCanvasSize() {
+      const area = document.getElementById("characterArea");
+      if (!area) return;
+      const rect = area.getBoundingClientRect();
+      canvas.width = rect.width;
+      canvas.height = rect.height;
+      canvas.style.width = rect.width + 'px';
+      canvas.style.height = rect.height + 'px';
+      canvas.style.top = area.offsetTop + 'px';
+      canvas.style.left = area.offsetLeft + 'px';
+    }
+
+    function redrawAllLines(){
+      if(!ctx || !canvas) return;
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      userConnections.forEach(conn => {
+        let isCorrect = false;
+        const sortedPair = [conn.char1, conn.char2].sort();
+        isCorrect = correctPairs.some(correctPair => correctPair[0] === sortedPair[0] && correctPair[1] === sortedPair[1]);
+
+        drawLineBetween(conn.div1, conn.div2, isCorrect);
+      });
+    }
+
+    function getDotCoordinates(el) {
+      if (!el) return null;
+      const dot = el.querySelector('.dot');
+      if (!dot) return null;
+      const dotRect = dot.getBoundingClientRect();
+      const canvasRect = canvas.getBoundingClientRect();
+      return {
+        x: dotRect.left + dotRect.width / 2 - canvasRect.left,
+        y: dotRect.top + dotRect.height / 2 - canvasRect.top
+      };
+    }
+
+    function drawLineBetween(el1, el2, isCorrect = false){
+      const coords1 = getDotCoordinates(el1);
+      const coords2 = getDotCoordinates(el2);
+
+      if (!coords1 || !coords2) return;
+
+      ctx.beginPath();
+      ctx.moveTo(coords1.x, coords1.y);
+      ctx.lineTo(coords2.x, coords2.y);
+      ctx.strokeStyle = gameEnded ? (isCorrect ? "#28a745" : "#dc3545") : "#007bff";
+      ctx.lineWidth = 3;
+      ctx.lineCap = "round";
+      ctx.stroke();
+    }
+
+    function updateScore() {
+      const scoreEl = document.getElementById("scoreDisplay");
+      const totalPairs = correctPairs.length;
+      const currentConnections = userConnections.length;
+      scoreEl.textContent = `연결된 커플: ${currentConnections}/${totalPairs}`;
+    }
+
+    function updateSubmitButton() {
+      const submitBtn = document.getElementById("submitButton");
+      const totalPairs = correctPairs.length;
+      const currentConnections = userConnections.length;
+
+      submitBtn.disabled = currentConnections !== totalPairs || gameEnded;
+
+      if(gameEnded) {
+        submitBtn.textContent = "채점 완료";
+      } else if(currentConnections === totalPairs) {
+        submitBtn.textContent = "채점하기";
+      } else {
+        submitBtn.textContent = `${totalPairs - currentConnections}개 더 연결하세요`;
+      }
+    }
+
+    function checkAllAnswers() {
+      gameEnded = true;
+      document.getElementById("submitButton").disabled = true;
+      document.getElementById("downloadButton").style.display = "block";
+      document.getElementById("submitButton").textContent = "채점 완료";
+
+      let correctCount = 0;
+      let resultMessage = "";
+
+      userConnections.forEach(userConn => {
+        const sortedPair = [userConn.char1, userConn.char2].sort();
+        const isCorrect = correctPairs.some(correctPair => correctPair[0] === sortedPair[0] && correctPair[1] === sortedPair[1]);
+
+        if(isCorrect) {
+          correctCount++;
+          userConn.div1.classList.add('connected');
+          userConn.div2.classList.add('connected');
+        } else {
+            const char1 = characterMap[userConn.char1];
+            const char2 = characterMap[userConn.char2];
+            const sortedNames = [char1.name, char2.name].sort().join('-');
+            
+            if (char1.hint.gender === char2.hint.gender) {
+                resultMessage = easterEggMessages.sameGender;
+            } else if (easterEggMessages.friends[sortedNames]) {
+                resultMessage = easterEggMessages.friends[sortedNames];
+            }
+        }
+      });
+      
+      setTimeout(() => {
+        redrawAllLines();
+      }, 50);
+
+      const totalPairs = correctPairs.length;
+      
+      let scoreMessage = `${correctCount}쌍의 커플이 짝을 찾았습니다!`;
+      
+      if(resultMessage) {
+        scoreMessage += `\n\n${resultMessage}`;
+      } else if(correctCount === totalPairs) {
+        scoreMessage += `\n\n🎉 완벽합니다! 모든 짝을 찾았어요!`;
+      } else {
+        scoreMessage += `\n\n🤔 아쉬워요! 틀린 연결을 다시 확인해보세요.`;
+      }
+      
+      document.getElementById("resultText").innerText = scoreMessage;
+    }
+
+    function clearHints(){
+      selectedCharacters.forEach(c=>{
+        const hintEl = document.getElementById(`hint-${c.name}`);
+        if(hintEl) hintEl.textContent = "";
+      });
+    }
+
+    function showHint(){
+        if (hintCount <= 0) {
+            alert("힌트 횟수를 모두 사용했습니다.");
+            return;
+        }
+
+        const type = document.getElementById("hintType").value;
+
+        selectedCharacters.forEach(c=>{
+            let text = "";
+            let hintValue = c.hint[type];
+
+            if (hintValue) {
+                switch (type) {
+                    case "role":
+                        text = `역할: ${hintValue}`;
+                        break;
+                    case "job":
+                        text = `직업: ${hintValue}`;
+                        break;
+                    case "age":
+                        text = `나이: ${hintValue}`;
+                        break;
+                    case "gender":
+                        text = `성별: ${hintValue}`;
+                        break;
+                    case "species":
+                        text = `종족: ${hintValue}`;
+                        break;
+                    case "mbti":
+                        text = `MBTI: ${hintValue}`;
+                        break;
+                }
+            } else {
+                 text = "힌트 정보가 없습니다.";
+            }
+
+            const hintEl = document.getElementById(`hint-${c.name}`);
+            if(hintEl) hintEl.textContent = text;
+        });
+
+        hintCount--;
+        document.getElementById("hintCount").textContent = `남은 힌트 횟수: ${hintCount}회`;
+        if (hintCount <= 0) {
+            document.getElementById("hintButton").disabled = true;
+        }
+    }
+
+    async function downloadResult() {
+      const area = document.getElementById("characterArea");
+      const rect = area.getBoundingClientRect();
+
+      const finalCanvas = document.createElement('canvas');
+      finalCanvas.width = rect.width;
+      finalCanvas.height = rect.height + 100;
+      const finalCtx = finalCanvas.getContext('2d');
+
+      finalCtx.fillStyle = '#ffffff';
+      finalCtx.fillRect(0, 0, finalCanvas.width, finalCanvas.height);
+
+      const characterDivs = Array.from(document.querySelectorAll('.character'));
+
+      for (const charDiv of characterDivs) {
+        const name = charDiv.dataset.name;
+        const charData = characterMap[name];
+        if (!charData) continue;
+
+        const img = new Image();
+        img.crossOrigin = "Anonymous";
+        img.src = charData.image;
+
+        await new Promise((resolve) => {
+          img.onload = () => {
+            const imgEl = charDiv.querySelector('img');
+            const imgRect = imgEl.getBoundingClientRect();
+            const areaRect = area.getBoundingClientRect();
+
+            const imgX = imgRect.left - areaRect.left;
+            const imgY = imgRect.top - areaRect.top;
+
+            finalCtx.drawImage(img, imgX, imgY, imgEl.width, imgEl.height);
+
+            const nameDiv = charDiv.querySelector('.character-name');
+            finalCtx.fillStyle = '#000';
+            finalCtx.font = 'bold 14px sans-serif';
+            finalCtx.textAlign = 'center';
+            finalCtx.fillText(nameDiv.textContent, imgX + imgEl.width / 2, imgY + imgEl.height + 20);
+
+            const hintDiv = charDiv.querySelector('.hint');
+            if(hintDiv.textContent) {
+              finalCtx.font = '11px sans-serif';
+              finalCtx.fillText(hintDiv.textContent, imgX + imgEl.width / 2, imgY + imgEl.height + 35);
+            }
+            resolve();
+          };
+          img.onerror = () => {
+            console.error(`Failed to load image for ${name}`);
+            resolve();
+          };
+        });
+      }
+
+      userConnections.forEach(conn => {
+        const charDiv1 = conn.div1;
+        const charDiv2 = conn.div2;
+        const isCorrect = correctPairs.some(cp => [conn.char1, conn.char2].sort().join() === cp.sort().join());
+
+        const coords1 = getDotCoordinates(charDiv1);
+        const coords2 = getDotCoordinates(charDiv2);
+
+        if (!coords1 || !coords2) return;
+
+        finalCtx.beginPath();
+        finalCtx.moveTo(coords1.x, coords1.y);
+        finalCtx.lineTo(coords2.x, coords2.y);
+        finalCtx.strokeStyle = isCorrect ? "#28a745" : "#dc3545";
+        finalCtx.lineWidth = 3;
+        finalCtx.lineCap = "round";
+        finalCtx.stroke();
+      });
+
+      const resultText = document.getElementById("resultText").innerText;
+      finalCtx.fillStyle = '#000';
+      finalCtx.font = 'bold 16px sans-serif';
+      finalCtx.textAlign = 'center';
+      finalCtx.fillText(resultText, finalCanvas.width / 2, finalCanvas.height - 50);
+      
+      const versionInfo = document.querySelector('.version-info').textContent;
+      finalCtx.font = '12px sans-serif';
+      finalCtx.fillStyle = '#999';
+      finalCtx.fillText(versionInfo, finalCanvas.width / 2, finalCanvas.height - 20);
+
+      const link = document.createElement('a');
+      link.download = '자캐_러브라인_잇기_결과.png';
+      link.href = finalCanvas.toDataURL('image/png');
+      link.click();
+    }
+
+    window.addEventListener('resize', () => {
+      if(document.getElementById("characterArea").innerHTML) {
+        setTimeout(() => {
+          updateCanvasSize();
+          redrawAllLines();
+        }, 200);
+      }
+    });
+
+    window.addEventListener('orientationchange', () => {
+      if(document.getElementById("characterArea").innerHTML) {
+        setTimeout(() => {
+          updateCanvasSize();
+          redrawAllLines();
+        }, 500);
+      }
+    });
+
+    document.getElementById("worldviewSelect").addEventListener("change", (e) => {
+      startWorldviewGame(e.target.value);
+    });
+
+    document.getElementById("difficulty").addEventListener("change", () => {
+      startWorldviewGame(document.getElementById("worldviewSelect").value);
+    });
+function showCustomQuizInfo() {
+  alert("사실 그런 거 없습니다! 구현 못함!\n\n사진이랑 이름(, 기타 등등 주고 싶은 정보) 주면 만들어옴.");
+}
+    window.onload = initGame;
+  </script>
+</body>
+</html>
